@@ -1,0 +1,7 @@
+[Unit]
+Description=Penguin Panel daily check-in (all accounts)
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/usr/bin/curl -s -m 1800 -X POST http://127.0.0.1:8810/api/checkin/all -H "x-panel-token: REPLACE_WITH_RANDOM_TOKEN"
+StandardOutput=append:/var/log/penguin-panel-checkin.log
