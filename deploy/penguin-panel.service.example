@@ -1,0 +1,24 @@
+[Unit]
+Description=Penguin Pool panel (accounts + OpenAI gateway)
+After=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/penguin2api
+Environment=PG_PANEL_PORT=8810
+Environment=PG_PANEL_TOKEN=REPLACE_WITH_RANDOM_TOKEN
+Environment=PG_BASE=https://go.penguin.ooo
+Environment=PG_DB=/opt/penguin2api/panel.db
+Environment=PG_DETAIL_LOG=/opt/penguin2api/detail.log
+ExecStart=/usr/bin/python3 -u /opt/penguin2api/app.py
+Restart=always
+RestartSec=5
+Nice=10
+CPUQuota=30%
+MemoryMax=500M
+StandardOutput=append:/var/log/penguin-panel.log
+StandardError=append:/var/log/penguin-panel.log
+
+[Install]
+WantedBy=multi-user.target
