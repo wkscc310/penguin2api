@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Penguin2API · 账号池与网关</title>
+<style>
+:root{
+  --bg:#f5f7fb; --bg2:#ffffff; --card:#ffffff; --card2:#f2f5fa; --line:#e3e8f0;
+  --fg:#151a23; --muted:#6b7488; --pri:#2f6bff; --pri2:#1f57e6;
+  --ok:#0fa968; --bad:#e5484d; --warn:#c47d09; --info:#0b8fd0;
+  --radius:14px; --shadow:0 1px 2px #1018280a, 0 8px 24px #1018280d;
+}
+[data-theme="dark"]{
+  --bg:#0b0d12; --bg2:#0f1218; --card:#151922; --card2:#1a1f2b; --line:#232a36;
+  --fg:#e8ecf3; --muted:#8b94a6; --pri:#5b8cff; --pri2:#7aa2ff;
+  --ok:#31d07b; --bad:#ff5f6d; --warn:#f7b955; --info:#57c7ff;
+  --shadow:0 1px 2px #0006, 0 10px 30px #0008;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:14px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--pri2);text-decoration:none}
+.wrap{max-width:1320px;margin:0 auto;padding:22px 20px 60px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap;
+  position:sticky;top:0;z-index:20;padding:10px 0;background:var(--bg)}
+nav{position:sticky;top:56px;z-index:19;background:var(--bg);border-bottom:1px solid var(--line)}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#5b8cff,#9d6bff);
+  display:grid;place-items:center;font-weight:700;font-size:16px}
+h1{font-size:19px;margin:0;letter-spacing:.2px}
+.sub{color:var(--muted);font-size:12px}
+.spacer{flex:1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.kpi:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--pri);opacity:.9}
+.kpi.g:before{background:var(--ok)} .kpi.w:before{background:var(--warn)} .kpi.b:before{background:var(--info)}
+.kpi .k{color:var(--muted);font-size:12px;display:flex;gap:6px;align-items:center}
+.kpi .v{font-size:24px;font-weight:650;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .s{color:var(--muted);font-size:11px;margin-top:2px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:10px}
+nav button{background:transparent;border:1px solid transparent;color:var(--muted);padding:7px 13px;border-radius:10px;cursor:pointer;font:inherit}
+nav button:hover{color:var(--fg);background:var(--card)}
+nav button.on{color:var(--pri);background:var(--card2);border-color:var(--line);font-weight:600}
+section{display:none} section.on{display:block}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:14px}
+@media(max-width:980px){.grid2{grid-template-columns:1fr}}
+.title{font-size:13px;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--muted);font-weight:500;text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:12px}
+td{padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+tr:hover td{background:var(--card2)}
+code{background:var(--card2);border:1px solid var(--line);padding:2px 7px;border-radius:7px;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+input,select,textarea,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 11px;outline:none}
+input:focus,select:focus{border-color:var(--pri)}
+button{cursor:pointer;background:var(--card2)}
+button:hover{border-color:#33405a}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:active{transform:translateY(1px)}
+tr:last-child td{border-bottom:none}
+button.primary{background:linear-gradient(135deg,#5b8cff,#6f7bff);border-color:transparent;color:#fff;font-weight:600}
+button.danger{color:var(--bad);border-color:#4a2530}
+button.mini{padding:4px 9px;font-size:12px;border-radius:8px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.row.tight{margin-bottom:8px}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:11px;border:1px solid var(--line)}
+.b-ok{color:var(--ok);border-color:#bfe6d2;background:#e9f8f0}
+.b-bad{color:var(--bad);border-color:#f4c9cb;background:#fdeced}
+.b-warn{color:var(--warn);border-color:#f0dcb0;background:#fdf6e7}
+.b-mut{color:var(--muted)}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+.bar{height:7px;border-radius:99px;background:var(--card2);border:1px solid var(--line);overflow:hidden;width:90px;display:inline-block;vertical-align:middle}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#5b8cff,#31d07b)}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.right{text-align:right}
+.hide{display:none!important}
+.toast{position:fixed;right:18px;bottom:18px;background:var(--card);border:1px solid var(--line);padding:11px 16px;border-radius:12px;
+  opacity:0;transform:translateY(8px);transition:.22s;z-index:99;box-shadow:0 10px 30px #0008}
+.toast.on{opacity:1;transform:none}
+.loginbox{max-width:400px;margin:10vh auto;background:var(--card);border:1px solid var(--line);
+  border-radius:18px;padding:30px 28px;box-shadow:var(--shadow);text-align:center}
+.loginbox h2{margin:0 0 6px;font-size:20px}
+.loginbox input{width:100%;margin:14px 0 10px}
+.loginbox button{width:100%}
+.loginbox .hint{color:var(--muted);font-size:12px;margin-top:12px;line-height:1.8}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px;color:var(--muted);font-size:12px}
+svg.chart{width:100%;height:150px;display:block}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:5px}
+pre{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;font-size:12.5px}
+.empty{color:var(--muted);text-align:center;padding:26px}
+.modal{position:fixed;inset:0;background:#0b112088;backdrop-filter:blur(3px);z-index:80;display:grid;place-items:center}
+.modal-card{background:var(--card);border:1px solid var(--line);border-radius:16px;width:min(560px,92vw);
+  box-shadow:0 20px 60px #0004;overflow:hidden}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line);font-weight:600}
+.modal-head .x{cursor:pointer;color:var(--muted);font-size:20px;line-height:1;padding:0 4px}
+.modal-body{padding:18px}
+.mtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.mtabs button{padding:6px 12px;font-size:13px;border-radius:9px}
+.mtabs button.mon{background:var(--pri);color:#fff;border-color:transparent}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+.field input,.field textarea{width:100%}
+.mmsg{margin-top:12px;font-size:13px;padding:10px 12px;border-radius:10px;background:var(--card2);border:1px solid var(--line)}
+.loading{display:inline-block;width:12px;height:12px;border:2px solid #2a3444;border-top-color:var(--pri);
+  border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;
+  display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">P</div>
+    <div>
+      <h1>Penguin2API</h1>
+      <div class="sub">账号池 · 一键签到 · OpenAI 兼容网关（MMSP 协议转换）</div>
+    </div>
+    <span id="upstream" class="badge b-mut hide"><i class="dot"></i>上游检测中</span>
+    <div class="spacer"></div>
+
+    <button onclick="toggleTheme()" id="themeBtn" title="切换主题">🌙</button>
+    <button onclick="refreshAll()" id="refreshBtn" class="hide">刷新</button>
+  </header>
+
+  <div id="loginCard" class="loginbox hide">
+    <div class="logo" style="width:46px;height:46px;font-size:20px;margin:0 auto 12px">P</div>
+    <h2>Penguin2API</h2>
+    <div class="muted small">账号池管理 · OpenAI 兼容网关</div>
+    <input id="tok" type="password" placeholder="面板令牌（默认 admin）">
+    <button class="primary" onclick="doLogin()" id="loginBtn">登录</button>
+    <a id="ghBtn" class="hide" href="/oauth/github/login" style="display:block;margin-top:10px">
+      <button style="width:100%">使用 GitHub 登录</button></a>
+    <div class="hint" id="loginHint">默认令牌为 <code>admin</code>，可用环境变量 PG_PANEL_TOKEN 修改</div>
+  </div>
+
+  <div id="importModal" class="modal hide">
+    <div class="modal-card">
+      <div class="modal-head"><span>导入账号</span><span class="x" onclick="closeImport()">×</span></div>
+      <div class="modal-body">
+        <div class="mtabs" id="importTabs">
+          <button class="mon" data-m="code">验证码登录</button>
+          <button data-m="link">邮箱链接登录</button>
+          <button data-m="pwd">密码登录</button>
+          <button data-m="cookie">Cookie 导入</button>
+          <button data-m="oauth">手机验证码 / GitHub / 观猹</button>
+          <button data-m="key">仅 API Key</button>
+        </div>
+
+        <div class="imp" id="imp-code">
+          <div class="muted small" style="margin-bottom:12px">
+            在官方登录页拿到 6 位验证码后填到下面即可。三种取码方式任选：
+          </div>
+          <div class="row" style="margin-bottom:14px">
+            <a href="https://qying.site/login" target="_blank"><button>① 打开官方登录页取验证码</button></a>
+            <button onclick="watchCode()">② 自动等我邮箱里的验证码</button>
+          </div>
+          <div class="field"><label>账号邮箱</label><input id="code-email" placeholder="user@yourdomain.com"></div>
+          <div class="field"><label>6 位验证码</label><input id="code-val" placeholder="123456" maxlength="8"></div>
+          <div class="row" style="margin-top:14px"><button class="primary" onclick="doImport('code')">用验证码登录</button></div>
+          <div class="muted small" style="margin-top:10px">
+            说明：官方所有登录方式都加了滑块验证，服务端自动发码过不去。
+            你在自己浏览器里过滑块拿到验证码后，这里登录是<b>完全可用</b>的；
+            如果账号是我们能收信的域名/Outlook，还能用 ② 自动取码自动登录。
+          </div>
+        </div>
+
+        <div class="imp hide" id="imp-link">
+          <div class="field"><label>账号邮箱（需是我们能取信的域名邮箱或 Outlook）</label>
+            <input id="link-email" placeholder="user@yourdomain.com"></div>
+          <div class="muted small">会向该邮箱发送官方登录链接，自动取信并完成 OAuth 登录，可直接签到。</div>
+          <div class="row" style="margin-top:14px"><button class="primary" onclick="doImport('link')">发送并登录</button></div>
+        </div>
+
+        <div class="imp hide" id="imp-pwd">
+          <div class="field"><label>用户名 / 邮箱 / 手机号</label><input id="pwd-user" placeholder="官方账号"></div>
+          <div class="field"><label>密码</label><input id="pwd-pass" type="password" placeholder="密码"></div>
+          <div class="muted small">走官方密码登录接口。注意：官方现在对这个接口也加了人机验证，
+            纯接口调用大概率返回「请完成人机验证」——遇到就走「验证码登录」或「Cookie 导入」。</div>
+          <div class="row" style="margin-top:14px"><button class="primary" onclick="doImport('pwd')">登录并导入</button></div>
+        </div>
+
+        <div class="imp hide" id="imp-cookie">
+          <div class="field"><label>账号邮箱</label><input id="ck-email" placeholder="user@yourdomain.com"></div>
+          <div class="field"><label>Cookie（JSON 数组 或 <code>a=b; c=d</code>）</label>
+            <textarea id="ck-val" rows="4" placeholder='[{"name":"session","value":"...","domain":"go.penguin.ooo"}]'></textarea></div>
+          <div class="muted small">已有登录态时可粘贴 Cookie 导入，导入后会立即校验是否有效。</div>
+          <div class="row" style="margin-top:14px"><button class="primary" onclick="doImport('cookie')">验证并导入</button></div>
+        </div>
+
+        <div class="imp hide" id="imp-oauth">
+          <div class="muted small" style="margin-bottom:12px">
+            手机验证码、GitHub、观猹这三种是<strong>在官方站点内完成的人机登录</strong>，服务端拿不到回调，
+            所以做法是：你在浏览器登录官方站点 → 导出 Cookie → 粘贴下面即完成导入。
+          </div>
+          <div class="row" style="margin-bottom:14px">
+            <a href="https://go.penguin.ooo/login" target="_blank"><button>① 打开官方登录页</button></a>
+            <a href="https://qying.site/login" target="_blank"><button>② 账号中心登录</button></a>
+          </div>
+          <div class="muted small" style="margin-bottom:12px">
+            登录后按 <code>F12</code> → <code>Application</code> → <code>Cookies</code> → 选 <code>go.penguin.ooo</code>，
+            全选复制；或用 Cookie-Editor 扩展点 Export 复制 JSON。
+          </div>
+          <div class="field"><label>账号邮箱（用于标识这条记录）</label><input id="oa-email" placeholder="user@yourdomain.com"></div>
+          <div class="field"><label>粘贴 Cookie（JSON 数组 / Cookie-Editor 导出 / <code>a=b; c=d</code> 都支持）</label>
+            <textarea id="oa-val" rows="4" placeholder='[{"name":"...","value":"...","domain":".go.penguin.ooo"}]'></textarea></div>
+          <div class="row" style="margin-top:14px"><button class="primary" onclick="doImport('oauth')">校验并导入</button></div>
+        </div>
+
+        <div class="imp hide" id="imp-key">
+          <div class="field"><label>上游 API Key（每行一个 <code>ep_…</code>）</label>
+            <textarea id="ik-val" rows="4" placeholder="ep_xxxxxxxxxxxxxxxxxxxx"></textarea></div>
+          <div class="muted small">⚠️ 仅 Key 导入<strong>没有登录态，不能签到</strong>，只能用于网关调用。想要签到请用前三种方式。</div>
+          <div class="row" style="margin-top:14px"><button class="primary" onclick="doImport('key')">导入 Key</button></div>
+        </div>
+
+        <div id="importMsg" class="mmsg hide"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="kpis" class="kpis hide"></div>
+
+  <nav id="nav" class="hide">
+    <button class="on" data-s="overview">概览</button>
+    <button data-s="accounts">账号池</button>
+    <button data-s="gwkeys">网关密钥</button>
+    <button data-s="keys">上游密钥</button>
+    <button data-s="usage">用量统计</button>
+    <button data-s="reqs">请求日志</button>
+  <!-- 密钥健康 -->
+  <section id="s-health">
+    <div class="panel">
+      <div class="row">
+        <select id="hl-hours" onchange="loadHealth()">
+          <option value="6">近 6 小时</option>
+          <option value="24" selected>近 24 小时</option>
+          <option value="72">近 3 天</option>
+        </select>
+        <button onclick="loadHealth()">刷新</button>
+        <span class="spacer"></span>
+        <span class="muted small" id="hl-sum"></span>
+      </div>
+      <div class="title">整站成功率（按小时）</div>
+      <div id="hl-chart" style="margin-bottom:16px"></div>
+      <div style="overflow:auto"><table id="tbl-health"></table></div>
+      <p class="muted small" style="margin-top:10px">
+        每个渠道对应一把上游 key。成功率低但状态仍为「有效」通常是上游整站抖动（5xx），
+        不是 key 失效；只有 401/403 才会被判失效。
+      </p>
+    </div>
+  </section>
+
+  <!-- 模型 -->
+  <section id="s-models">
+    <div class="panel"><div style="overflow:auto"><table id="tbl-model"></table></div></div>
+  </section>
+
+  <!-- 签到日志 -->
+  <section id="s-logs">
+    <div class="panel"><div style="overflow:auto"><table id="tbl-log"></table></div></div>
+  </section>
+
+  <!-- 接口信息 -->
+  <section id="s-api">
+    <div class="panel">
+      <div class="title">Base URL</div>
+      <p><code id="api-base"></code></p>
+      <div class="title" style="margin-top:16px">调用示例（API Key 请在「网关密钥」页生成）</div>
+      <pre id="api-sample"></pre>
+      <div class="title" style="margin-top:16px">支持模型</div>
+      <div id="api-models" class="row"></div>
+    </div>
+  </section>
+  <footer>
+    <span>Penguin2API · v1.4.0</span>
+    <span>OpenAI 兼容端点：<code>/v1/chat/completions</code></span>
+    <span class="spacer"></span>
+    <span id="foot-upstream">-</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>(s??'').toString().replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>(n??0).toLocaleString();
+const ts=t=>t?new Date(t*1000).toLocaleString():'-';
+let ST={accPage:1,keyPage:1,reqPage:1,accSel:new Set(),models:[]};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)}
+function toggle(id){$('#'+id).classList.toggle('hide')}
+let _d={};function debounce(fn,ms=350){clearTimeout(_d.h);_d.h=setTimeout(fn,ms)}
+
+async function api(p,o={}){
+  const r=await fetch(p,{headers:{'Content-Type':'application/json'},...o});
+  if(r.status===401){showLogin();throw new Error('unauth')}
+  return r.json();
+}
+function showLogin(){$('#loginCard').classList.remove('hide');$('#nav').classList.add('hide');$('#kpis').classList.add('hide');
+  $$('section').forEach(x=>x.classList.add('hide'));
+  $('#refreshBtn').classList.add('hide');
+  fetch('/api/auth_mode').then(r=>r.json()).then(m=>{ if(m.github) $('#ghBtn').classList.remove('hide'); }).catch(()=>{});}
+function toggleTheme(){
+  const cur=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';
+  applyTheme(cur); localStorage.setItem('pg-theme',cur);
+}
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  const b=$('#themeBtn'); if(b) b.textContent = t==='dark'?'☀️':'🌙';
+}
+function showApp(){$('#loginCard').classList.add('hide');$('#refreshBtn').classList.remove('hide');$('#nav').classList.remove('hide');$('#kpis').classList.remove('hide');
+  $$('section').forEach(x=>x.classList.remove('hide'));}
+async function doLogin(){
+  const t=$('#tok').value.trim(); if(!t) return toast('请输入令牌');
+  const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:t})});
+  if(!r.ok) return toast('令牌错误');
+  showApp(); refreshAll();
+}
+async function refreshAll(){
+  const btn=$('#refreshBtn'); const old=btn.textContent; btn.innerHTML='<span class="loading"></span>刷新中'; btn.disabled=true;
+  setTimeout(()=>{btn.textContent=old; btn.disabled=false}, 1200); await Promise.all([loadKpis(),loadStats(),loadAccounts(),loadModelsTab(),loadUpstream()]); }
+async function loadUpstream(){
+  try{
+    const h=await api('/api/upstream_health');
+    const el=$('#upstream'); el.classList.remove('hide');
+    el.className='badge '+(h.ok?'b-ok':'b-bad');
+    el.innerHTML=`<i class="dot"></i>上游 ${h.ok?'正常':'异常'} · ${h.ms}ms`;
+    const fu=$('#foot-upstream'); if(fu) fu.textContent=`上游 ${h.ok?'正常':'异常'} (${h.ms}ms)`;
+  }catch(e){}
+}
+
+function kpi(k,v,s,cls=''){return `<div class="kpi ${cls}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s||''}</div></div>`}
+async function loadKpis(){
+  const o=await api('/api/overview');
+  $('#kpis').innerHTML =
+    kpi('账号数',fmt(o.accounts),`今日已签 ${o.checked_today}`)+
+    kpi('有效密钥',`${o.keys_ok}<span class="muted" style="font-size:14px"> / ${o.keys_total}</span>`,`失效 ${o.keys_dead}`,'g')+
+    kpi('Gemini 额度',`${(o.gemini_total||0).toFixed(0)} 元`,'来自各账号专用额度','b')+
+    kpi('通用余额',`${(o.balance_total||0).toFixed(2)} 元`,'账号通用余额','w');
+  $('#api-base').textContent=location.origin;
+  $('#api-models').innerHTML=(o.models||[]).map(m=>`<span class="badge">${esc(m)}</span>`).join('');
+  $('#api-sample').textContent=`curl ${location.origin}/v1/chat/completions \\
+  -H "Authorization: Bearer sk-pg-你的网关密钥" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model":"gemini-3.5-flash","messages":[{"role":"user","content":"你好"}]}'`;
+  $('#gw-base').textContent=location.origin;
+}
+async function loadStats(){
+  const s=await api('/api/stats?hours=24');
+  $('#chart').innerHTML=chart(s.series);
+  const max=Math.max(1,...s.models.map(m=>m[1]));
+  $('#modelDist').innerHTML=(s.models.length?s.models:[]).map(([m,n])=>`
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:12px"><span>${esc(m)}</span><span class="muted">${n}</span></div>
+      <div class="bar" style="width:100%"><i style="width:${Math.round(n/max*100)}%"></i></div>
+    </div>`).join('')||'<div class="empty">暂无调用数据</div>';
+  const o=await api('/api/overview');
+  $('#health').innerHTML=`
+    <div class="row" style="gap:26px">
+      <div><div class="muted small">请求总数</div><div style="font-size:20px;font-weight:600">${fmt(s.total)}</div></div>
+      <div><div class="muted small">成功率</div><div style="font-size:20px;font-weight:600;color:${s.success_rate>=95?'var(--ok)':s.success_rate>=80?'var(--warn)':'var(--bad)'}">${s.success_rate}%</div></div>
+      <div><div class="muted small">平均延迟</div><div style="font-size:20px;font-weight:600">${fmt(s.avg_latency)} ms</div></div>
+      <div><div class="muted small">Token 消耗</div><div style="font-size:20px;font-weight:600">${fmt(s.prompt_tokens+s.completion_tokens)}</div></div>
+      <div><div class="muted small">账号/有效Key</div><div style="font-size:20px;font-weight:600">${o.accounts} / ${o.keys_ok}</div></div>
+    </div>`;
+}
+function chart(series){
+  if(!series||!series.length) return '<text x="10" y="70" style="fill:var(--muted)" font-size="12">暂无数据</text>';
+  const W=760,H=150,P=26;
+  const maxN=Math.max(1,...series.map(s=>s.n)), maxT=Math.max(1,...series.map(s=>s.tok));
+  const x=i=>P+i*(W-2*P)/Math.max(1,series.length-1);
+  const yN=v=>H-P-(v/maxN)*(H-2*P);
+  const yT=v=>H-P-(v/maxT)*(H-2*P);
+  const ln=(f,k)=>series.map((s,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${f(s[k]).toFixed(1)}`).join(' ');
+  const grid=[0,.25,.5,.75,1].map(r=>`<line x1="${P}" y1="${(P+(H-2*P)*r).toFixed(0)}" x2="${W-P}" y2="${(P+(H-2*P)*r).toFixed(0)}" style="stroke:var(--line)" stroke-width="1"/>`).join('');
+  const area=ln(yT,'tok')+` L${x(series.length-1)},${H-P} L${P},${H-P} Z`;
+  const dots=series.length===1?`<circle cx="${x(0)}" cy="${yN(series[0].n).toFixed(1)}" r="4" fill="#5b8cff"/><circle cx="${x(0)}" cy="${yT(series[0].tok).toFixed(1)}" r="4" fill="#31d07b"/>`:'';
+  const labels=series.filter((_,i)=>i%Math.ceil(series.length/6)===0).map(s=>s.t.slice(6)).join(' · ');
+  return `<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#31d07b" stop-opacity=".35"/><stop offset="1" stop-color="#31d07b" stop-opacity="0"/></linearGradient></defs>
+    ${grid}<path d="${area}" fill="url(#g1)"/>
+    <path d="${ln(yT,'tok')}" fill="none" stroke="#31d07b" stroke-width="2"/>
+    <path d="${ln(yN,'n')}" fill="none" stroke="#5b8cff" stroke-width="2"/>
+    ${dots}
+    <text x="${P}" y="${H-6}" style="fill:var(--muted)" font-size="10">${esc(labels)}</text>`;
+}
+
+/* ── 账号 ── */
+async function loadAccounts(){
+  const qs=$('#acc-q').value.trim(), st=$('#acc-status').value;
+  const d=await api(`/api/accounts?page=${ST.accPage}&size=20&qs=${encodeURIComponent(qs)}&status=${st}`);
+  $('#acc-count').textContent=`共 ${d.total} 个`;
+  const rows=d.items.map(a=>{
+    const today=d.today||new Date().toISOString().slice(0,10);
+    const badge=a.checkin_date===today?'<span class="badge b-ok"><i class="dot"></i>今日已签</span>'
+      :(a.cookies&&a.cookies!=='[]'?'<span class="badge b-warn"><i class="dot"></i>待签</span>':'<span class="badge b-mut"><i class="dot"></i>仅密钥</span>');
+    const pct=Math.max(0,Math.min(100,Math.round((a.gemini||0)/200*100)));
+    return `<tr>
+      <td><input type="checkbox" ${ST.accSel.has(a.id)?'checked':''} onchange="selAcc(${a.id},this.checked)"></td>
+      <td>${esc(a.email)}</td>
+      <td>${(a.gemini||0).toFixed(0)} <span class="bar"><i style="width:${pct}%"></i></span></td>
+      <td>${(a.balance||0).toFixed(2)}</td>
+      <td>${badge}</td>
+      <td class="muted small">${a.checkin_date||'-'}</td>
+      <td>
+        <button class="mini" onclick="accRefresh(${a.id})">刷新额度</button>
+        <button class="mini" onclick="accCheckin(${a.id})" ${(!a.cookies||a.cookies==='[]')
+          ? 'disabled title="仅 API Key，无登录态不能签到"'
+          : (a.checkin_date===today?'disabled title="今日已签到"':'')}>签到</button>
+        <button class="mini danger" onclick="accDel(${a.id})">删除</button>
+      </td></tr>`;
+  }).join('');
+  $('#tbl-acc').innerHTML=`<tr><th style="width:30px"><input type="checkbox" onchange="selAll(this.checked)"></th><th>邮箱</th><th>Gemini 额度</th><th>通用余额</th><th>状态</th><th>最后签到</th><th>操作</th></tr>`
+    +(rows||'<tr><td colspan="7" class="empty">没有匹配的账号</td></tr>');
+  pager('#acc-pager',d,ST.accPage,p=>{ST.accPage=p;loadAccounts()});
+}
+function selAll(on){
+  api(`/api/accounts?page=${ST.accPage}&size=20&qs=${encodeURIComponent($('#acc-q').value.trim())}&status=${$('#acc-status').value}`)
+    .then(d=>{ if(on) d.items.forEach(a=>ST.accSel.add(a.id)); else ST.accSel.clear(); loadAccounts(); });
+}
+function selAcc(id,on){on?ST.accSel.add(id):ST.accSel.delete(id)}
+async function batchDelete(){
+  if(!ST.accSel.size) return toast('先勾选账号');
+  if(!confirm(`确认删除选中的 ${ST.accSel.size} 个账号？`)) return;
+  await api('/api/accounts/batch',{method:'POST',body:JSON.stringify({ids:[...ST.accSel]})});
+  ST.accSel.clear(); toast('已删除'); loadAccounts(); loadKpis();
+}
+async function accRefresh(id){const r=await api(`/api/accounts/${id}/refresh`,{method:'POST'});toast(r.ok?'额度已刷新':'刷新失败（登录态可能失效）');loadAccounts();loadKpis()}
+async function accCheckin(id){
+  toast('签到中…');
+  const r=await api(`/api/accounts/${id}/checkin`,{method:'POST'});
+  if(!r.ok) toast(r.msg||'签到失败');
+  else if(r.already) toast('该账号今日已签到，无需重复签到');
+  else toast(`签到成功${r.amount?` +${r.amount}元`:''}`);
+  loadAccounts(); loadKpis();
+}
+async function accDel(id){if(!confirm('确认删除？'))return;await api(`/api/accounts/${id}`,{method:'DELETE'});loadAccounts();loadKpis()}
+function openImport(){$('#importModal').classList.remove('hide');$('#importMsg').classList.add('hide')}
+function closeImport(){$('#importModal').classList.add('hide')}
+$$('#importTabs button').forEach(b=>b.onclick=()=>{
+  $$('#importTabs button').forEach(x=>x.classList.remove('mon')); b.classList.add('mon');
+  ['code','link','pwd','cookie','oauth','key'].forEach(m=>$('#imp-'+m).classList.toggle('hide', m!==b.dataset.m));
+  $('#importMsg').classList.add('hide');
+});
+async function watchCode(){
+  const email=$('#code-email').value.trim();
+  if(!email) return impMsg('请先填邮箱',false);
+  impMsg('正在监听邮箱（最多 90 秒）…请先在官方页面点一次「获取验证码」',true);
+  const r=await api('/api/accounts/watch_code',{method:'POST',body:JSON.stringify({email,timeout:90})});
+  impMsg(r.msg||(r.ok?'成功':'失败'), r.ok);
+  if(r.ok){ loadAccounts(); loadKpis(); }
+}
+function impMsg(t,ok){const el=$('#importMsg');el.classList.remove('hide');el.innerHTML=(ok?'✅ ':'❌ ')+esc(t)}
+async function doImport(mode){
+  const btn=$('#importTabs button.mon');
+  if(mode==='code'){
+    const email=$('#code-email').value.trim(), code=$('#code-val').value.trim();
+    if(!email||!code) return impMsg('请填写邮箱和验证码',false);
+    impMsg('登录中…',true);
+    const r=await api('/api/accounts/login_code',{method:'POST',body:JSON.stringify({email,code})});
+    impMsg(r.msg||(r.ok?'成功':'失败'), r.ok);
+  } else if(mode==='link'){
+    const email=$('#link-email').value.trim(); if(!email) return impMsg('请输入邮箱',false);
+    impMsg('已发送，正在等邮件并自动登录（最长约 2 分钟）…',true);
+    const r=await api('/api/accounts/send_link',{method:'POST',body:JSON.stringify({email})});
+    impMsg(r.msg||(r.ok?'成功':'失败'), r.ok);
+  } else if(mode==='pwd'){
+    const username=$('#pwd-user').value.trim(), password=$('#pwd-pass').value;
+    if(!username||!password) return impMsg('请填写账号和密码',false);
+    impMsg('登录中…',true);
+    const r=await api('/api/accounts/login_password',{method:'POST',body:JSON.stringify({username,password})});
+    impMsg(r.msg||(r.ok?'成功':'失败'), r.ok);
+  } else if(mode==='oauth'){
+    const email=$('#oa-email').value.trim(), cookies=$('#oa-val').value.trim();
+    if(!email||!cookies) return impMsg('请填写邮箱和 Cookie',false);
+    impMsg('校验中…',true);
+    const r=await api('/api/accounts/login_cookie',{method:'POST',body:JSON.stringify({email,cookies})});
+    impMsg(r.msg||(r.ok?'成功':'失败'), r.valid);
+  } else if(mode==='cookie'){
+    const email=$('#ck-email').value.trim(), cookies=$('#ck-val').value.trim();
+    if(!email||!cookies) return impMsg('请填写邮箱和 Cookie',false);
+    impMsg('校验中…',true);
+    const r=await api('/api/accounts/login_cookie',{method:'POST',body:JSON.stringify({email,cookies})});
+    impMsg(r.msg||(r.ok?'成功':'失败'), r.valid);
+  } else {
+    const text=$('#ik-val').value.trim(); if(!text) return impMsg('请粘贴 Key',false);
+    impMsg('校验并导入中…',true);
+    const r=await api('/api/keys/import',{method:'POST',body:JSON.stringify({text})});
+    impMsg(`新增 ${r.added}，重复 ${r.duplicate}，无效 ${r.invalid}（仅 Key 账号不能签到）`, r.added>0);
+  }
+  loadAccounts(); loadKpis(); loadKeys&&loadKeys();
+}
+async function addAccount(){const e=prompt('账号邮箱');if(!e)return;const k=prompt('上游 API Key（可留空）')||'';const r=await api('/api/accounts',{method:'POST',body:JSON.stringify({email:e,key:k})});toast(r.ok?'已添加':'添加失败');loadAccounts();loadKpis()}
+
+async function refreshAllBalance(){
+  toast('刷新中…');
+  const r=await api('/api/accounts/refresh_all',{method:'POST'});
+  toast(`刷新完成：成功 ${r.success} / 失败 ${r.fail}`);
+  loadAccounts(); loadKpis();
+}
+async function checkinAll(){
+  toast('开始全量签到…');
+  const r=await api('/api/checkin/all',{method:'POST'});
+  toast(`成功 ${r.success}（其中今日已签 ${r.already||0}） / 失败 ${r.fail}`);
+  loadAccounts(); loadKpis();
+}
+
+/* ── 网关密钥 ── */
+async function loadGwKeys(){
+  const d=await api('/api/gwkeys');
+  const rows=d.items.map(k=>`<tr>
+    <td>${esc(k.name)}</td>
+    <td><code>${esc(k.key)}</code></td>
+    <td>${k.status==='active'?'<span class="badge b-ok">启用</span>':'<span class="badge b-bad">已撤销</span>'}</td>
+    <td>${fmt(k.use_count||0)}</td>
+    <td class="muted small">${k.rpm?k.rpm+' 次/分':'不限'} · ${k.max_conc?k.max_conc+' 并发':'不限'}</td>
+    <td class="muted small">${ts(k.last_used)}</td>
+    <td><button class="mini" onclick="copyK('${esc(k.key)}')">复制</button>
+        <button class="mini" onclick="gwLimit(${k.id},${k.rpm||0},${k.max_conc||0})">限流</button>
+        <button class="mini danger" onclick="gwRevoke(${k.id})">撤销</button></td></tr>`).join('');
+  $('#tbl-gw').innerHTML=`<tr><th>名称</th><th>Key</th><th>状态</th><th>调用次数</th><th>限流</th><th>最近使用</th><th>操作</th></tr>`
+    +(rows||'<tr><td colspan="7" class="empty">还没有密钥，点「生成新密钥」</td></tr>');
+}
+function copyK(k){navigator.clipboard.writeText(k).then(()=>toast('已复制'))}
+async function gwCreate(){const n=prompt('密钥名称','default')||'default';const r=await api('/api/gwkeys',{method:'POST',body:JSON.stringify({name:n})});if(r.ok){copyK(r.key);toast('已生成并复制')}loadGwKeys()}
+async function gwRevoke(id){if(!confirm('撤销后立即失效，确认？'))return;await api('/api/gwkeys/'+id,{method:'DELETE'});loadGwKeys()}
+
+/* ── 上游密钥 ── */
+async function loadKeys(){
+  const d=await api('/api/keys');
+  $('#key-count').textContent=`共 ${d.items.length} 条`;
+  const rows=d.items.slice((ST.keyPage-1)*30,ST.keyPage*30).map(k=>`<tr>
+    <td><code>${esc(k.key.slice(0,12))}…${esc(k.key.slice(-4))}</code></td>
+    <td>${esc(k.alias||'-')}</td>
+    <td>${k.status==='ok'?'<span class="badge b-ok">有效</span>':k.status==='dead'?'<span class="badge b-bad">失效</span>':'<span class="badge b-mut">未校验</span>'}</td>
+    <td>${k.fail_count||0}</td>
+    <td class="muted small">${ts(k.last_used||k.checked_at)}</td>
+    <td><button class="mini" onclick="keyValidate(${k.id})">校验</button><button class="mini danger" onclick="keyDel(${k.id})">删除</button></td></tr>`).join('');
+  $('#tbl-key').innerHTML=`<tr><th>Key</th><th>别名</th><th>状态</th><th>失败次数</th><th>最近检查</th><th>操作</th></tr>`
+    +(rows||'<tr><td colspan="6" class="empty">暂无上游密钥</td></tr>');
+  pager('#key-pager',{total:d.items.length,page:ST.keyPage,size:30},ST.keyPage,p=>{ST.keyPage=p;loadKeys()});
+}
+async function addKey(){const k=prompt('ep_ 开头的上游 Key');if(!k)return;const r=await api('/api/keys',{method:'POST',body:JSON.stringify({key:k})});toast(r.valid?'有效并已添加':'无效，已标记失效');loadKeys();loadKpis()}
+async function importKeys(){const r=await api('/api/keys/import',{method:'POST',body:JSON.stringify({text:$('#key-text').value})});toast(`新增 ${r.added}，重复 ${r.duplicate}，无效 ${r.invalid}`);toggle('imp-key');loadKeys();loadKpis()}
+async function keyValidate(id){const r=await api(`/api/keys/${id}/validate`,{method:'POST'});toast(r.valid?'有效':'已标记失效');loadKeys();loadKpis()}
+async function keyDel(id){await api(`/api/keys/${id}`,{method:'DELETE'});loadKeys();loadKpis()}
+async function validateAll(){toast('校验中…');const r=await api('/api/keys/validate_all',{method:'POST'});toast(`有效 ${r.valid} / 失效 ${r.invalid}`);loadKeys();loadKpis()}
+
+/* ── 用量统计 ── */
+async function loadUsage(){
+  const h=$('#usage-range').value;
+  const d=await api('/api/usage/accounts?hours='+h);
+  $('#usage-count').textContent=`${d.items.length} 个账号有用量`;
+  const max=Math.max(1,...d.items.map(x=>x.n||0));
+  const rows=d.items.map(x=>`<tr>
+    <td>${esc(x.email)}</td>
+    <td>${fmt(x.n)} <span class="bar"><i style="width:${Math.round((x.n||0)/max*100)}%"></i></span></td>
+    <td>${x.n?Math.round((x.ok||0)/x.n*100)+'%':'-'}</td>
+    <td>${fmt(x.tok||0)}</td>
+    <td>${(x.gemini||0).toFixed(0)}</td>
+    <td class="muted small">${ts(x.last_ts)}</td></tr>`).join('');
+  $('#tbl-usage').innerHTML=`<tr><th>账号</th><th>请求数</th><th>成功率</th><th>Token</th><th>Gemini 额度</th><th>最近调用</th></tr>`
+    +(rows||'<tr><td colspan="6" class="empty">该时间段内没有调用记录</td></tr>');
+}
+function exportCsv(u){
+  const sep=u.includes('?')?'&':'?';
+  location.href=u+sep+'token='+encodeURIComponent($('#tok').value||'')+'&_='+Date.now();
+}
+async function gwLimit(id,rpm,conc){
+  const r=prompt('每分钟请求上限（0=不限）',rpm); if(r===null) return;
+  const c=prompt('最大并发（0=不限）',conc); if(c===null) return;
+  await api('/api/gwkeys/'+id,{method:'PATCH',body:JSON.stringify({rpm:+r,max_conc:+c})});
+  toast('已更新限流'); loadGwKeys();
+}
+
+/* ── 请求日志 ── */
+async function loadReqs(page){
+  ST.reqPage=page||ST.reqPage;
+  const m=$('#req-model').value, f=$('#req-fail').checked?1:0;
+  const d=await api(`/api/requests?page=${ST.reqPage}&size=25&model=${encodeURIComponent(m)}&only_fail=${f}`);
+  $('#req-count').textContent=`共 ${d.total} 条`;
+  const rows=d.items.map(r=>`<tr>
+    <td class="muted small">${ts(r.ts)}</td>
+    <td>${esc(r.model)}</td>
+    <td>${r.ok?'<span class="badge b-ok">成功</span>':'<span class="badge b-bad">失败</span>'}</td>
+    <td>${fmt(r.latency_ms)} ms</td>
+    <td>${fmt((r.prompt_tokens||0)+(r.completion_tokens||0))}</td>
+    <td class="muted small">${esc(r.err_ref||'-')}</td></tr>`).join('');
+  $('#tbl-req').innerHTML=`<tr><th>时间</th><th>模型</th><th>结果</th><th>延迟</th><th>Token</th><th>错误 ref</th></tr>`
+    +(rows||'<tr><td colspan="6" class="empty">暂无请求记录</td></tr>');
+  pager('#req-pager',d,ST.reqPage,p=>loadReqs(p));
+}
+
+/* ── 密钥健康 ── */
+async function loadHealth(){
+  const h = $('#hl-hours').value;
+  const [k, tl] = await Promise.all([
+    api('/api/health/keys?hours=' + h),
+    api('/api/health/timeline?hours=' + h)
+  ]);
+  const items = (k.items || []).filter(x=>x.req>0 || x.channel).sort((a,b)=>(b.req||0)-(a.req||0));
+  const totReq = items.reduce((s,x)=>s+x.req,0);
+  const totOk = items.reduce((s,x)=>s+x.ok,0);
+  $('#hl-sum').textContent = `总请求 ${totReq} · 成功 ${totOk} · 整体成功率 ${totReq?Math.round(totOk/totReq*100):0}%`;
+  // 小时图
+  const ser = tl.series || [];
+  if(!ser.length){ $('#hl-chart').innerHTML = '<span class="muted small">该时段没有请求记录</span>'; }
+  else {
+    const maxN = Math.max(...ser.map(x=>x.n),1);
+    $('#hl-chart').innerHTML = '<div style="display:flex;align-items:flex-end;gap:3px;height:90px">'
+      + '<div style="display:flex;align-items:flex-end;gap:4px;height:90px">'
+      + ser.map(x=>{
+          const hpx = Math.max(3, Math.round(x.n/maxN*80));
+          const col = x.rate>=95?'var(--ok)':x.rate>=70?'var(--warn)':'var(--bad)';
+          return `<div title="${x.t}  请求${x.n} 成功${x.ok} 成功率${x.rate}% 延迟${x.lat}ms"
+                   style="flex:1;max-width:46px;min-width:8px;height:${hpx}px;background:${col};border-radius:3px 3px 0 0"></div>`;
+        }).join('') + '</div></div>'
+      + '<div class="small muted" style="display:flex;justify-content:space-between;margin-top:4px">'
+      + `<span>${esc(ser[0].t)}</span><span>${esc(ser[ser.length-1].t)}</span></div>`;
+  }
+  // 表格
+  const rows = items.map(x=>{
+    const st = x.status==='ok'?'<span class="badge b-ok">有效</span>'
+             : x.status==='dead'?'<span class="badge b-bad">失效</span>'
+             : '<span class="badge b-mut">未知</span>';
+    const rate = x.rate===null?'<span class="muted">-</span>'
+      : `<span style="color:${x.rate>=95?'var(--ok)':x.rate>=70?'var(--warn)':'var(--bad)'}">${x.rate}%</span>`;
+    return `<tr>
+      <td>${esc(x.channel||'-')}</td>
+      <td><code>${esc((x.key||'').slice(0,12))}…</code></td>
+      <td class="muted small">${esc((x.alias||'').slice(0,22))}</td>
+      <td>${x.req}</td>
+      <td>${x.ok} / ${x.fail}</td>
+      <td>${rate}</td>
+      <td>${x.lat? x.lat+' ms':'-'}</td>
+      <td class="muted small">${x.last_fail? new Date(x.last_fail*1000).toLocaleString() : '-'}</td>
+      <td>${st}</td></tr>`;
+  }).join('');
+  $('#tbl-health').innerHTML = `<tr><th>渠道</th><th>上游 Key</th><th>所属账号</th><th>请求</th><th>成功/失败</th><th>成功率</th><th>平均延迟</th><th>最近失败</th><th>状态</th></tr>`
+    + (rows || '<tr><td colspan="9" class="empty">该时段还没有请求</td></tr>');
+}
+
+/* ── 模型 ── */
+async function loadModelsTab(){
+  const d=await api('/api/models');
+  ST.models=d.models.map(m=>m.id);
+  $('#req-model').innerHTML='<option value="">全部模型</option>'+d.models.map(m=>`<option>${esc(m.id)}</option>`).join('');
+  $('#tbl-model').innerHTML='<tr><th>模型</th><th>调用次数</th><th>成功率</th></tr>'+
+    d.models.map(m=>`<tr><td><code>${esc(m.id)}</code></td><td>${fmt(m.n)}</td>
+      <td>${m.n?Math.round((m.ok||0)/m.n*100)+'%':'<span class="muted">-</span>'}</td></tr>`).join('');
+}
+
+/* ── 签到日志 ── */
+async function loadLogs(){
+  const d=await api('/api/checkin/logs?limit=100');
+  const rows=d.items.map(l=>`<tr>
+    <td class="muted small">${ts(l.ts)}</td><td>${esc(l.email)}</td>
+    <td>${l.ok?'<span class="badge b-ok">成功</span>':'<span class="badge b-bad">失败</span>'}</td>
+    <td>${l.amount||0}</td><td class="muted small">${esc(l.msg)}</td></tr>`).join('');
+  $('#tbl-log').innerHTML='<tr><th>时间</th><th>账号</th><th>结果</th><th>额度</th><th>说明</th></tr>'
+    +(rows||'<tr><td colspan="5" class="empty">暂无记录</td></tr>');
+}
+
+function pager(sel,d,cur,cb){
+  const pages=Math.max(1,Math.ceil(d.total/(d.size||20)));
+  $(sel).innerHTML=`<span>第 ${cur} / ${pages} 页</span>
+    <button class="mini" ${cur<=1?'disabled':''} onclick="(${cb})(${cur-1})">上一页</button>
+    <button class="mini" ${cur>=pages?'disabled':''} onclick="(${cb})(${cur+1})">下一页</button>`;
+}
+
+$$('#nav button').forEach(b=>b.onclick=()=>{
+  $$('#nav button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+  $$('section').forEach(s=>s.classList.remove('on')); $('#s-'+b.dataset.s).classList.add('on');
+  const s=b.dataset.s;
+  if(s==='overview') loadStats();
+  if(s==='accounts') loadAccounts();
+  if(s==='gwkeys') loadGwKeys();
+  if(s==='keys') loadKeys();
+  if(s==='usage') loadUsage();
+  if(s==='reqs') loadReqs(1);

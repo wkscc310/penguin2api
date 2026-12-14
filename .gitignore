@@ -1,0 +1,12 @@
+# 运行时产物
+*.db
+*.db-journal
+*.log
+.panel_token
+__pycache__/
+*.pyc
+.venv/
+venv/
+# 截图等本地文件
+*.png
+.env
